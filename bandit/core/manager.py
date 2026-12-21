@@ -41,6 +41,7 @@ class BanditManager:
         quiet=False,
         profile=None,
         ignore_nosec=False,
+        show_progress=True,
     ):
         """Get logger, config, AST handler, and result store ready
 
@@ -52,11 +53,13 @@ class BanditManager:
         :param quiet: Whether to only show output in the case of an error
         :param profile_name: Optional name of profile to use (from cmd line)
         :param ignore_nosec: Whether to ignore #nosec or not
+        :param show_progress: Whether to show a progress bar on large scans
         :return:
         """
         self.debug = debug
         self.verbose = verbose
         self.quiet = quiet
+        self.show_progress = show_progress
         if not profile:
             profile = {}
         self.ignore_nosec = ignore_nosec
@@ -267,7 +270,8 @@ class BanditManager:
         # and add it to the skipped list instead
         new_files_list = list(self.files_list)
         if (
-            len(self.files_list) > PROGRESS_THRESHOLD
+            self.show_progress
+            and len(self.files_list) > PROGRESS_THRESHOLD
             and LOG.getEffectiveLevel() <= logging.INFO
         ):
             files = progress.track(self.files_list)

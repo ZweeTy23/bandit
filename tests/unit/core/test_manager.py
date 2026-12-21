@@ -46,6 +46,23 @@ class ManagerTests(testtools.TestCase):
         self.assertEqual(False, self.manager.verbose)
         self.assertEqual("file", self.manager.agg_type)
 
+    @mock.patch("bandit.core.manager.LOG.getEffectiveLevel", return_value=20)
+    @mock.patch("bandit.core.manager.progress.track")
+    def test_run_tests_progress_bar(self, track, _level):
+        track.side_effect = lambda files: files
+        for show_progress, expected_calls in ((True, 1), (False, 0)):
+            track.reset_mock()
+            m = manager.BanditManager(
+                config=self.config,
+                agg_type="file",
+                show_progress=show_progress,
+            )
+            m.files_list = [f"missing_{i}.py" for i in range(60)]
+            with mock.patch.object(m, "_parse_file"):
+                with mock.patch("builtins.open", side_effect=OSError):
+                    m.run_tests()
+            self.assertEqual(expected_calls, track.call_count)
+
     def test_create_manager_with_profile(self):
         # make sure we can create a manager
         m = manager.BanditManager(

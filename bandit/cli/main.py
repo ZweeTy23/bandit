@@ -330,6 +330,12 @@ def main():
         help="only show output in the case of an error",
     )
     parser.add_argument(
+        "--no-progress",
+        dest="no_progress",
+        action="store_true",
+        help="do not show the progress bar, even on large scans",
+    )
+    parser.add_argument(
         "--ignore-nosec",
         dest="ignore_nosec",
         action="store_true",
@@ -635,6 +641,7 @@ def main():
         verbose=args.verbose,
         quiet=args.quiet,
         ignore_nosec=args.ignore_nosec,
+        show_progress=not args.no_progress,
     )
 
     if args.baseline is not None:
