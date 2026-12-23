@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 import collections
 import json
+import os
 import tempfile
 from unittest import mock
 
@@ -137,3 +138,46 @@ class SarifFormatterTests(testtools.TestCase):
                 self.tmp_fname,
                 physicalLocation["artifactLocation"]["uri"],
             )
+
+    @mock.patch("bandit.core.manager.BanditManager.get_issue_list")
+    def test_report_context_region_follows_lines(self, get_issue_list):
+        source = (
+            "import socket\n\ns = socket.socket()\n"
+            "s.bind(('0.0.0.0', 1))\ns.close()\ns = None\n"
+        )
+        with open(self.tmp_fname, "w") as src:
+            src.write(source)
+        self.issue.fname = self.tmp_fname
+        self.manager.files_list = ["binding.py"]
+        self.manager.scores = [
+            {
+                "SEVERITY": [0] * len(constants.RANKING),
+                "CONFIDENCE": [0] * len(constants.RANKING),
+            }
+        ]
+        get_issue_list.return_value = collections.OrderedDict(
+            [(self.issue, [])]
+        )
+
+        def context_region(lines):
+            out_fname = "%s.%s.sarif" % (self.tmp_fname, lines)
+            self.addCleanup(os.remove, out_fname)
+            with open(out_fname, "w") as out:
+                sarif.report(
+                    self.manager,
+                    out,
+                    self.issue.severity,
+                    self.issue.confidence,
+                    lines=lines,
+                )
+            with open(out_fname) as f:
+                result = json.load(f)["runs"][0]["results"][0]
+            loc = result["locations"][0]["physicalLocation"]
+            return loc["contextRegion"]
+
+        one = context_region(1)
+        self.assertEqual(4, one["startLine"])
+        self.assertEqual(4, one["endLine"])
+        five = context_region(5)
+        self.assertEqual(2, five["startLine"])
+        self.assertEqual(6, five["endLine"])
