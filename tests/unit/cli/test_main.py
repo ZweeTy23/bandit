@@ -175,6 +175,24 @@ class BanditCLIMainTests(testtools.TestCase):
             bandit._log_option_source(None, None, None, option_name)
         )
 
+    def test_ini_bool(self):
+        # Test that ini strings for flag options become real booleans
+        for value in ("false", "False", "no", "off", "0", " false "):
+            self.assertIs(False, bandit._ini_bool(value), value)
+        for value in ("true", "True", "yes", "on", "1"):
+            self.assertIs(True, bandit._ini_bool(value), value)
+        # None and unrecognized values are passed through unchanged
+        self.assertIsNone(bandit._ini_bool(None))
+        self.assertEqual("maybe", bandit._ini_bool("maybe"))
+
+    def test_log_option_source_ini_false_flag(self):
+        # Test that ignore-nosec = false in an ini file does not turn the
+        # flag on
+        ini_val = bandit._ini_bool("false")
+        self.assertFalse(
+            bandit._log_option_source(False, False, ini_val, "ignore nosec")
+        )
+
     @mock.patch("sys.argv", ["bandit", "-c", "bandit.yaml", "test"])
     def test_main_config_unopenable(self):
         # Test that bandit exits when a config file cannot be opened

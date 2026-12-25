@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Bandit is a tool designed to find common security issues in Python code."""
 import argparse
+import configparser
 import fnmatch
 import logging
 import os
@@ -99,6 +100,18 @@ def _log_option_source(default_val, arg_val, ini_val, option_name):
     # Certainly a value is passed to command line
     else:
         return arg_val
+
+
+def _ini_bool(value):
+    """Convert an ini value for a flag option to a bool.
+
+    Values read from an ini file are strings, so "false" would otherwise be
+    truthy. Unrecognized values are returned unchanged.
+    """
+    if isinstance(value, str):
+        states = configparser.ConfigParser.BOOLEAN_STATES
+        return states.get(value.strip().lower(), value)
+    return value
 
 
 def _running_under_virtualenv():
@@ -565,28 +578,28 @@ def main():
         args.verbose = _log_option_source(
             parser.get_default("verbose"),
             args.verbose,
-            ini_options.get("verbose"),
+            _ini_bool(ini_options.get("verbose")),
             "output extra information",
         )
 
         args.debug = _log_option_source(
             parser.get_default("debug"),
             args.debug,
-            ini_options.get("debug"),
+            _ini_bool(ini_options.get("debug")),
             "debug mode",
         )
 
         args.quiet = _log_option_source(
             parser.get_default("quiet"),
             args.quiet,
-            ini_options.get("quiet"),
+            _ini_bool(ini_options.get("quiet")),
             "silent mode",
         )
 
         args.ignore_nosec = _log_option_source(
             parser.get_default("ignore_nosec"),
             args.ignore_nosec,
-            ini_options.get("ignore-nosec"),
+            _ini_bool(ini_options.get("ignore-nosec")),
             "do not skip lines with # nosec",
         )
 
